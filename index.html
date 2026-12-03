@@ -45,7 +45,7 @@
       --shadow-lg: 0 20px 56px rgba(0, 0, 0, .55);
     }
 
-    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
 
     body {
       margin: 0;
@@ -88,7 +88,7 @@
       backdrop-filter: blur(18px) saturate(150%);
       border-right: 1px solid var(--border);
       z-index: 60;
-      transition: transform .25s ease;
+      transition: transform .32s cubic-bezier(.22, .8, .25, 1), visibility .32s;
     }
 
     .brand {
@@ -203,8 +203,10 @@
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
+      justify-content: center;
+      width: 42px;
+      height: 36px;
+      padding: 0;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -213,9 +215,10 @@
       text-decoration: none;
       transition: color .15s ease, border-color .15s ease, background-color .15s ease, transform .15s ease;
     }
-    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--chip-color, var(--accent)); }
+    .chip-logo { flex: none; width: 18px; height: 18px; fill: currentColor; color: var(--chip-color, var(--accent)); }
+    .chip-xhs .chip-logo { width: 30px; }
     .chip:hover { color: var(--text); border-color: var(--chip-color, var(--accent)); background: var(--surface-hover); transform: translateY(-1px); }
-    .chip-xhs { --chip-color: #ff4757; }
+    .chip-xhs { --chip-color: #ff2442; }
     .chip-gh { --chip-color: #c9d1d9; }
     .chip-bili { --chip-color: #00a1d6; }
 
@@ -300,12 +303,9 @@
     .chevron { flex: none; color: var(--text-subtle); transition: transform .2s ease, color .2s ease; }
     .category-header.open .chevron { transform: rotate(90deg); color: var(--accent); }
 
-    .quotes { display: none; padding: 6px 10px 12px; border-top: 1px solid var(--border); }
-    .quotes.open { display: block; animation: reveal .2s ease; }
-    @keyframes reveal {
-      from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: none; }
-    }
+    .quotes { height: 0; overflow: hidden; }
+    .quotes.open { height: auto; }
+    .quotes-inner { padding: 6px 10px 12px; border-top: 1px solid var(--border); }
 
     .quote-item {
       display: grid;
@@ -438,15 +438,18 @@
     .page-jump button:hover { color: var(--accent-strong); border-color: var(--accent-line); transform: translateY(-2px); }
 
     .overlay {
-      display: none;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
       position: fixed;
       inset: 0;
-      z-index: 55;
+      z-index: 65;
+      transition: opacity .32s ease, visibility .32s;
       background: rgba(8, 14, 23, .48);
       -webkit-backdrop-filter: blur(2px);
       backdrop-filter: blur(2px);
     }
-    .overlay.open { display: block; }
+    .overlay.open { visibility: visible; opacity: 1; pointer-events: auto; }
 
     @media (min-width: 1600px) {
       .page { width: calc(100% - 364px); max-width: 1200px; margin: 0 0 0 16px; }
@@ -463,14 +466,14 @@
     }
 
     @media (max-width: 880px) {
-      .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-lg); z-index: 70; }
-      .sidebar.open { transform: none; }
+      .sidebar { visibility: hidden; transform: translateX(-100%); box-shadow: var(--shadow-lg); z-index: 70; }
+      .sidebar.open { visibility: visible; transform: none; transition-property: transform; }
       .main { margin-left: 0; }
       .menu-btn { display: grid; }
       .topbar-title { display: block; white-space: nowrap; }
       .hero { padding: 14px 0 16px; }
       .quote-item { padding: 10px 6px; gap: 10px; }
-      .quotes { padding: 4px 6px 10px; }
+      .quotes-inner { padding: 4px 6px 10px; }
       .page-jump { right: 14px; bottom: 14px; }
       .page-jump button { width: 38px; height: 38px; }
     }
@@ -483,18 +486,81 @@
       .hero-art { width: 68px; }
     }
 
+    /* 深海微光：只在进入和交互时运动，不移动阅读中的正文。 */
+    :root { --ease-out: cubic-bezier(.22, .8, .25, 1); }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 -16px;
+      pointer-events: none;
+      border-radius: 20px;
+      background: radial-gradient(ellipse at 78% 24%, rgba(126, 200, 227, .13), transparent 64%);
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(126, 200, 227, .65), transparent);
+      transform-origin: left;
+      animation: light-sweep 1.25s var(--ease-out) both;
+    }
+    @keyframes light-sweep {
+      0% { opacity: 0; transform: scaleX(.04); }
+      55% { opacity: 1; }
+      100% { opacity: .22; transform: scaleX(1); }
+    }
+    #reading-progress {
+      position: fixed; top: 0; left: 0; width: 100%; height: 2px;
+      z-index: 80; pointer-events: none;
+      transform: scaleX(0); transform-origin: left;
+      background: linear-gradient(90deg, #4a90d9, var(--accent-strong));
+      box-shadow: 0 0 9px rgba(126, 200, 227, .5);
+    }
+    .category-header { position: relative; isolation: isolate; }
+    .category-header::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(260px circle at var(--light-x, 50%) var(--light-y, 50%), rgba(126, 200, 227, .12), transparent 72%);
+      transition: opacity .2s ease;
+    }
+    .category-header:active { background-color: var(--accent-soft); }
+    .category-header:focus-visible { outline-offset: -4px; }
+    .category:focus-within { border-color: var(--accent-line); }
+    .toc-item { position: relative; transition: background-color .2s, border-color .2s, color .2s; }
+    .toc-item::before {
+      content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 2px;
+      border-radius: 3px; background: var(--accent-strong);
+      opacity: 0; transform: scaleY(.2);
+      transition: opacity .22s, transform .3s var(--ease-out);
+    }
+    .toc-item.active::before { opacity: 1; transform: scaleY(1); }
+    .tool-btn, .menu-btn, .page-jump button, .chip {
+      transition: color .18s, background-color .18s, border-color .18s, transform .18s var(--ease-out), box-shadow .18s;
+    }
+    .tool-btn:active, .menu-btn:active, .page-jump button:active, .chip:active { transform: scale(.96); }
+    @media (hover: hover) and (pointer: fine) {
+      .category:hover { border-color: var(--accent-line); box-shadow: 0 3px 20px rgba(74, 144, 217, .09); }
+      .category-header:hover::before { opacity: 1; }
+      .tool-btn:hover, .menu-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 12px rgba(74, 144, 217, .12); }
+    }
     @media (prefers-reduced-motion: reduce) {
+      .hero::after { animation: none; opacity: .22; }
+      .category-header::before { display: none; }
+      .tool-btn:hover, .menu-btn:hover, .page-jump button:hover, .chip:hover,
+      .tool-btn:active, .menu-btn:active, .page-jump button:active, .chip:active { transform: none; }
       *, *::before, *::after {
-        animation-duration: .001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .001ms !important;
+        animation: none !important;
+        transition: none !important;
         scroll-behavior: auto !important;
       }
     }
   </style>
 </head>
 <body>
-  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+  <div id="reading-progress" aria-hidden="true"></div>
+  <div class="overlay" id="overlay" aria-hidden="true" onclick="toggleSidebar()"></div>
 
   <nav class="sidebar" id="sidebar" aria-label="目录导航">
     <div class="brand">
@@ -515,14 +581,15 @@
 
   <main class="main">
     <header class="topbar">
-      <button type="button" class="menu-btn" id="menu-btn" aria-label="打开目录" aria-expanded="false" onclick="toggleSidebar()">
+      <button type="button" class="menu-btn" id="menu-btn" aria-label="打开目录" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
       <span class="topbar-title">心灵鸡汤</span>
+      <!-- Brand SVG paths: Simple Icons (CC0-1.0), https://github.com/simple-icons/simple-icons -->
       <div class="topbar-actions">
-        <a class="chip chip-xhs" href="https://www.xiaohongshu.com/user/profile/5e72db210000000001000d66" target="_blank" rel="noopener" title="小红书">小红书</a>
-        <a class="chip chip-gh" href="https://github.com/SakuraLoveForever" target="_blank" rel="noopener" title="GitHub">GitHub</a>
-        <a class="chip chip-bili" href="https://space.bilibili.com/481036572" target="_blank" rel="noopener" title="Bilibili">Bilibili</a>
+        <a class="chip chip-xhs" href="https://www.xiaohongshu.com/user/profile/5e72db210000000001000d66" target="_blank" rel="noopener" title="小红书" aria-label="小红书"><svg class="chip-logo" viewBox="0 7 24 10" aria-hidden="true" focusable="false"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></a>
+        <a class="chip chip-gh" href="https://github.com/SakuraLoveForever" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><svg class="chip-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a class="chip chip-bili" href="https://space.bilibili.com/481036572" target="_blank" rel="noopener" title="Bilibili" aria-label="Bilibili"><svg class="chip-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z"/></svg></a>
       </div>
     </header>
 
@@ -587,6 +654,13 @@
 
       var categories = [];
       var scrollTicking = false;
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var narrowScreen = window.matchMedia('(max-width: 880px)');
+      var panelAnimations = new Map();
+      var entranceAnimations = new Set();
+      var navigationVersion = 0;
+      var spotlightHeader = null;
+      var spotlightPoint = null;
 
       function escapeHtml(value) {
         return String(value)
@@ -683,7 +757,7 @@
           '<span class="category-count">' + quotes.length + '</span>' +
           CHEVRON +
           '</button>' +
-          '<div class="quotes" id="' + id + '">' + items + '</div>' +
+          '<div class="quotes" id="' + id + '" aria-hidden="true" inert><div class="quotes-inner">' + items + '</div></div>' +
           '</section>';
       }
 
@@ -793,63 +867,147 @@
         scrollTicking = true;
         window.requestAnimationFrame(function () {
           scrollTicking = false;
+          // Geometry reads precede writes, including the optional pointer spotlight.
+          var distance = document.documentElement.scrollHeight - window.innerHeight;
+          var progress = distance > 0 ? Math.min(1, Math.max(0, window.scrollY / distance)) : 0;
+          var rect = spotlightHeader && spotlightPoint ? spotlightHeader.getBoundingClientRect() : null;
           updateActiveToc();
+          document.getElementById('reading-progress').style.transform = 'scaleX(' + progress + ')';
+          if (rect) {
+            spotlightHeader.style.setProperty('--light-x', (spotlightPoint.x - rect.left) + 'px');
+            spotlightHeader.style.setProperty('--light-y', (spotlightPoint.y - rect.top) + 'px');
+            spotlightPoint = null;
+          }
         });
       }
 
-      function setExpanded(id, open) {
-        var panel = document.getElementById(id);
-        var header = document.getElementById('title-' + id);
-        if (!panel || !header) return;
-        panel.classList.toggle('open', !!open);
-        header.classList.toggle('open', !!open);
-        header.setAttribute('aria-expanded', open ? 'true' : 'false');
+      function setManyExpanded(ids, open, instant) {
+        // Read every panel before changing any: expand-all does not force a layout per category.
+        var changes = ids.map(function (id) {
+          var panel = document.getElementById(id);
+          var header = document.getElementById('title-' + id);
+          if (header.classList.contains('open') === open) return null;
+          return { id: id, panel: panel, header: header,
+            from: panel.getBoundingClientRect().height,
+            to: open ? panel.firstElementChild.getBoundingClientRect().height : 0 };
+        }).filter(Boolean);
+        changes.forEach(function (change) {
+          var panel = change.panel;
+          var previous = panelAnimations.get(change.id);
+          if (previous) previous.cancel();
+          panelAnimations.delete(change.id);
+          if (!open && panel.contains(document.activeElement)) change.header.focus({ preventScroll: true });
+          panel.inert = !open;
+          panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+          panel.classList.toggle('open', open);
+          change.header.classList.toggle('open', open);
+          change.header.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (!instant && !reducedMotion.matches && Math.abs(change.to - change.from) > 1) {
+            var animation = panel.animate([{ height: change.from + 'px' }, { height: change.to + 'px' }],
+              { duration: 320, easing: 'cubic-bezier(.22, .8, .25, 1)' });
+            panelAnimations.set(change.id, animation);
+            animation.onfinish = function () {
+              panelAnimations.delete(change.id);
+              onScroll();
+            };
+          }
+        });
+        onScroll();
       }
 
-      function closeSidebar() {
+      function setExpanded(id, open, instant) {
+        setManyExpanded([id], !!open, instant);
+      }
+
+      function closeSidebar(restoreFocus) {
         var sidebar = document.getElementById('sidebar');
-        var overlay = document.getElementById('overlay');
         var menu = document.getElementById('menu-btn');
-        if (sidebar) sidebar.classList.remove('open');
-        if (overlay) overlay.classList.remove('open');
-        if (menu) menu.setAttribute('aria-expanded', 'false');
+        var hadFocus = sidebar.contains(document.activeElement);
+        sidebar.classList.remove('open');
+        document.getElementById('overlay').classList.remove('open');
+        menu.setAttribute('aria-expanded', 'false');
+        menu.setAttribute('aria-label', '打开目录');
         document.body.classList.remove('no-scroll');
+        document.querySelector('main').inert = false;
+        document.querySelector('.page-jump').inert = false;
+        sidebar.inert = narrowScreen.matches;
+        if (hadFocus && restoreFocus !== false && narrowScreen.matches) menu.focus({ preventScroll: true });
       }
 
       window.toggleSidebar = function () {
         var sidebar = document.getElementById('sidebar');
-        var overlay = document.getElementById('overlay');
-        var menu = document.getElementById('menu-btn');
-        if (!sidebar) return;
-        var open = !sidebar.classList.contains('open');
-        sidebar.classList.toggle('open', open);
-        if (overlay) overlay.classList.toggle('open', open);
-        if (menu) menu.setAttribute('aria-expanded', open ? 'true' : 'false');
-        document.body.classList.toggle('no-scroll', open);
+        if (!narrowScreen.matches) return;
+        if (sidebar.classList.contains('open')) { closeSidebar(); return; }
+        sidebar.inert = false;
+        sidebar.classList.add('open');
+        document.getElementById('overlay').classList.add('open');
+        document.getElementById('menu-btn').setAttribute('aria-expanded', 'true');
+        document.getElementById('menu-btn').setAttribute('aria-label', '关闭目录');
+        document.body.classList.add('no-scroll');
+        document.querySelector('main').inert = true;
+        document.querySelector('.page-jump').inert = true;
+        sidebar.querySelector('button, a').focus({ preventScroll: true });
       };
 
       window.toggleCategory = function (id) {
+        navigationVersion += 1;
         var header = document.getElementById('title-' + id);
-        if (!header) return;
         setExpanded(id, !header.classList.contains('open'));
       };
 
+      function scrollBehavior() { return reducedMotion.matches ? 'instant' : 'smooth'; }
+
+      function navigateAfterFolds(navigate) {
+        var version = ++navigationVersion;
+        function run() {
+          if (version === navigationVersion) navigate();
+        }
+        // Folds change both category positions and the document's final bottom.
+        // Wait only for current folds; a newer navigation supersedes this request.
+        if (panelAnimations.size) {
+          Promise.allSettled(Array.from(panelAnimations.values(), function (animation) { return animation.finished; })).then(run);
+        } else run();
+      }
+
       window.jumpToCategory = function (id) {
         setExpanded(id, true);
-        var section = document.getElementById('section-' + id);
-        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        setActiveToc(id);
-        if (window.matchMedia('(max-width: 880px)').matches) closeSidebar();
+        navigateAfterFolds(function () {
+          document.getElementById('section-' + id).scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+          setActiveToc(id);
+        });
+        if (narrowScreen.matches) closeSidebar();
         return false;
       };
 
       window.expandAll = function () {
-        for (var i = 0; i < categories.length; i++) setExpanded(categories[i].id, true);
+        navigationVersion += 1;
+        setManyExpanded(categories.map(function (category) { return category.id; }), true);
       };
 
       window.collapseAll = function () {
-        for (var i = 0; i < categories.length; i++) setExpanded(categories[i].id, false);
+        navigationVersion += 1;
+        setManyExpanded(categories.map(function (category) { return category.id; }), false);
       };
+
+      function enter(element, delay) {
+        if (reducedMotion.matches) return;
+        var animation = element.animate([{ opacity: .25, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 520, delay: delay || 0, easing: 'cubic-bezier(.22, .8, .25, 1)', fill: 'backwards' });
+        entranceAnimations.add(animation);
+        animation.onfinish = function () { entranceAnimations.delete(animation); };
+      }
+
+      function revealCategories() {
+        var sequence = 0;
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            enter(entry.target, Math.min(sequence++, 3) * 65);
+            observer.unobserve(entry.target);
+          });
+        }, { threshold: 0 });
+        document.querySelectorAll('.category').forEach(function (category) { observer.observe(category); });
+      }
 
       async function loadContent() {
         var content = document.getElementById('content');
@@ -866,8 +1024,8 @@
           if (!html.trim()) throw new Error('文件内容为空或格式不正确');
           content.innerHTML = html;
           renderToc();
-          if (categories.length) setExpanded(categories[0].id, true);
-          updateActiveToc();
+          revealCategories();
+          onScroll();
         } catch (error) {
           content.innerHTML = '<div class="state error">' +
             '<p>😢 ' + escapeHtml(error && error.message ? error.message : '加载失败') + '</p>' +
@@ -879,21 +1037,64 @@
       function bind() {
         var jumpTop = document.getElementById('jump-top');
         if (jumpTop) jumpTop.addEventListener('click', function () {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          navigateAfterFolds(function () {
+            window.scrollTo({ top: 0, behavior: scrollBehavior() });
+          });
         });
 
         var jumpBottom = document.getElementById('jump-bottom');
         if (jumpBottom) jumpBottom.addEventListener('click', function () {
-          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+          navigateAfterFolds(function () {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() });
+          });
         });
 
         document.addEventListener('keydown', function (event) {
-          if (event.key === 'Escape') closeSidebar();
+          var sidebar = document.getElementById('sidebar');
+          if (!narrowScreen.matches || !sidebar.classList.contains('open')) return;
+          if (event.key === 'Escape') { closeSidebar(); return; }
+          if (event.key === 'Tab') {
+            var controls = sidebar.querySelectorAll('button, a[href]');
+            var first = controls[0], last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+          }
         });
 
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onScroll);
-
+        narrowScreen.addEventListener('change', function () {
+          // On narrowing, move focus out of the now-hidden desktop navigation.
+          var sidebar = document.getElementById('sidebar');
+          var focused = sidebar.contains(document.activeElement);
+          closeSidebar(false);
+          if (narrowScreen.matches && focused) document.getElementById('menu-btn').focus({ preventScroll: true });
+          onScroll();
+        });
+        reducedMotion.addEventListener('change', function () {
+          if (!reducedMotion.matches) return;
+          panelAnimations.forEach(function (animation) { animation.finish(); });
+          panelAnimations.clear();
+          entranceAnimations.forEach(function (animation) { animation.cancel(); });
+          entranceAnimations.clear();
+          // Explicit instant overrides an already-running native smooth scroll.
+          window.scrollTo({ top: window.scrollY, behavior: 'instant' });
+          spotlightPoint = null;
+          onScroll();
+        });
+        document.addEventListener('pointermove', function (event) {
+          if (reducedMotion.matches || event.pointerType !== 'mouse') return;
+          var header = event.target.closest('.category-header');
+          if (!header) return;
+          spotlightHeader = header;
+          spotlightPoint = { x: event.clientX, y: event.clientY };
+          onScroll();
+        }, { passive: true });
+        new ResizeObserver(onScroll).observe(document.getElementById('content'));
+        closeSidebar(false);
+        document.querySelectorAll('.hero-kicker, .hero h1, .hero-sub, .stats, .hero-tip, .hero-art').forEach(function (element, index) {
+          enter(element, index * 65);
+        });
         loadContent();
       }
 
