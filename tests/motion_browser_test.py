@@ -2,6 +2,7 @@
 import argparse
 import functools
 import http.server
+import os
 import pathlib
 import threading
 import time
@@ -51,7 +52,9 @@ class MotionBrowserTest(unittest.TestCase):
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.url = f'http://127.0.0.1:{cls.server.server_port}/'
         cls.playwright = sync_playwright().start()
-        cls.browser = cls.playwright.chromium.launch(channel='chrome', headless=True)
+        executable = os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE')
+        options = {'executable_path': executable} if executable else {'channel': 'chrome'}
+        cls.browser = cls.playwright.chromium.launch(headless=True, **options)
 
     @classmethod
     def tearDownClass(cls):
@@ -138,9 +141,11 @@ class MotionBrowserTest(unittest.TestCase):
     def test_navigation_after_batch_animation_and_progress(self):
         self.load()
         self.page.evaluate("expandAll(); jumpToCategory('category-2')")
-        self.page.wait_for_timeout(1100)
-        top = self.page.locator('#section-category-2').bounding_box()['y']
-        self.assertAlmostEqual(top, 84, delta=4, msg='target aligns after preceding panels finish')
+        # Native smooth-scroll timing varies across Chromium builds; check the final alignment.
+        self.page.wait_for_function(
+            "Math.abs(document.getElementById('section-category-2').getBoundingClientRect().top - 84) <= 4",
+            timeout=4000,
+        )
         self.assertEqual(self.page.locator('#toc-category-2').get_attribute('aria-current'), 'true')
         self.assertEqual(self.page.locator('#reading-progress').count(), 1)
         self.page.locator('#jump-bottom').click()
@@ -242,6 +247,21 @@ class MotionBrowserTest(unittest.TestCase):
         self.page.wait_for_timeout(380)
         self.page.locator('#sidebar a').first.evaluate('(el) => el.focus()')
         self.assertFalse(self.page.locator('#sidebar').evaluate('(el) => el.contains(document.activeElement)'), 'hidden drawer must be inert')
+
+    def test_toc_moves_keyboard_focus_to_opened_chapter_on_mobile(self):
+        self.page.set_viewport_size({'width': 390, 'height': 844})
+        self.page.emulate_media(reduced_motion='reduce')
+        self.load()
+        self.page.locator('#menu-btn').focus()
+        self.page.keyboard.press('Enter')
+        self.page.locator('#toc-category-2').focus()
+        self.page.keyboard.press('Enter')
+        title = self.page.locator('#title-category-2')
+        self.assertEqual(title.get_attribute('aria-expanded'), 'true')
+        self.assertEqual(self.page.locator('#menu-btn').get_attribute('aria-expanded'), 'false')
+        self.assertTrue(title.evaluate('el => el === document.activeElement'))
+        self.page.keyboard.press('Tab')
+        self.assertTrue(self.page.locator('#category-2 a').first.evaluate('el => el === document.activeElement'))
 
     def test_widths_and_no_continuous_motion(self):
         self.load()

@@ -971,11 +971,13 @@
 
       window.jumpToCategory = function (id) {
         setExpanded(id, true);
+        // The reader is inert while the mobile directory is open.
+        if (narrowScreen.matches) closeSidebar(false);
+        document.getElementById('title-' + id).focus({ preventScroll: true });
         navigateAfterFolds(function () {
           document.getElementById('section-' + id).scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
           setActiveToc(id);
         });
-        if (narrowScreen.matches) closeSidebar();
         return false;
       };
 
